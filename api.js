@@ -54,10 +54,13 @@ const api = (() => {
         throw new Error('El registro todavía no está disponible. Probá recargar más tarde.');
       }
       // Se activa sola cuando se ejecuta supabase/ubicacion.sql.
-      try { conUbicacion = await pedir('/rest/v1/rpc/ubicacion_lista', {metodo: 'POST', cuerpo: {}}) === 1; } catch {}
     },
     conSesion: () => !!sesion,
     hayUbicacion: () => conUbicacion,
+    // Se vuelve a consultar mientras no esté activa, sin obligar a recargar la página.
+    revisarUbicacion: async () => {
+      if (!conUbicacion) try { conUbicacion = await rpc('ubicacion_lista') === 1; } catch {}
+    },
     ubicar: (lat, lon, radio, consiente) => rpc('actualizar_ubicacion', {p_lat: lat, p_lon: lon, p_radio: radio, p_consiente: consiente}),
     crear: (e, p) => autenticar('/auth/v1/signup', e, p),
     entrar: (e, p) => autenticar('/auth/v1/token?grant_type=password', e, p),

@@ -17,15 +17,27 @@ function hacer(f, silencioso) {
 }
 const visible = () => !!perfil?.visible_hasta && new Date(perfil.visible_hasta) > new Date();
 
+const AYUDA_BLOQUEO = 'El permiso de ubicación está bloqueado y la app no puede abrir los ajustes. ' +
+  'Android (Chrome): tocá el ícono a la izquierda de la dirección > Permisos > Ubicación > Permitir. ' +
+  'iPhone: Ajustes > Privacidad y seguridad > Localización: activala y permitila para Safari; en Safari, menú de la página > Configuración del sitio web > Ubicación > Permitir. ' +
+  'Los nombres pueden variar. Si abriste el enlace desde WhatsApp o Instagram, abrilo en Chrome o Safari. Después recargá la página.';
+
+// Muestra el pedido de permiso del navegador, si todavía no se respondió.
+function posicion() {
+  return new Promise((ok, mal) => {
+    if (!navigator.geolocation) return mal(new Error('Este navegador no permite obtener la ubicación.'));
+    navigator.geolocation.getCurrentPosition(p => { $('ayudaGeo').textContent = 'Ubicación permitida.'; ok(p); }, e => {
+      if (e.code === 1) $('ayudaGeo').textContent = AYUDA_BLOQUEO;
+      mal(new Error(e.code === 1 ? 'No hay permiso de ubicación. Mirá los pasos debajo del botón "Permitir ubicación".'
+        : 'No se pudo obtener tu ubicación. Activá la ubicación del celular y probá de nuevo.'));
+    }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 15000});
+  });
+}
+
 // Pide la posición al celular y la envía; el redondeo definitivo lo hace el servidor.
 async function ubicar() {
   if (!$('consGeo').checked) throw new Error('Para estar visible, marcá el consentimiento de ubicación.');
-  const pos = await new Promise((ok, mal) => {
-    if (!navigator.geolocation) return mal(new Error('Este navegador no permite obtener la ubicación.'));
-    navigator.geolocation.getCurrentPosition(ok, e => mal(new Error(e.code === 1
-      ? 'No diste permiso de ubicación. Habilitalo en el navegador para estar visible.'
-      : 'No se pudo obtener tu ubicación. Probá de nuevo.')), {enableHighAccuracy: true, timeout: 20000, maximumAge: 15000});
-  });
+  const pos = await posicion();
   if (pos.coords.accuracy > 200) throw new Error('La ubicación es poco precisa. Activá el GPS y probá en un lugar abierto.');
   // Se redondea también acá para no enviar la posición exacta.
   const r = n => Math.round(n * 1000) / 1000;
@@ -62,6 +74,7 @@ async function refrescar() {
   $('consentimientos').hidden = !!perfil;
   document.querySelectorAll('.c').forEach(c => c.required = !perfil);
   if (!perfil) return;
+  await api.revisarUbicacion();
   const geo = api.hayUbicacion();
   $('geo').hidden = !geo;
   $('notaGeo').textContent = geo ? 'La distancia es aproximada. Mantené la app abierta: tras 10 minutos sin actualizar dejás de aparecer.' : 'Distancia no disponible: la búsqueda por cercanía todavía no está activada.';
@@ -123,10 +136,15 @@ $('fPerfil').onsubmit = e => {
 };
 $('visible').onclick = () => hacer(async () => {
   const activar = !visible();
+  if (activar) await api.revisarUbicacion();
+  if (activar && api.hayUbicacion()) $('geo').hidden = false;
   if (activar && api.hayUbicacion()) await ubicar();
   perfil = await api.visibilidad(activar); await refrescar();
 });
 const reubicar = async () => { if (api.hayUbicacion() && visible() && $('consGeo').checked) await ubicar(); await refrescar(); };
+$('permitir').onclick = () => hacer(async () => {
+  await posicion(); decir('Permiso listo. Marcá el consentimiento y tocá "Estar visible".');
+});
 $('radio').onchange = () => hacer(reubicar);
 // Retirar el consentimiento oculta a la persona y borra su ubicación.
 $('consGeo').onchange = () => hacer(async () => {
