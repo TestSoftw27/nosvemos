@@ -65,6 +65,12 @@ a{color:#5b2a86}
 </div>
 <p id="estado"></p><button id="visible"></button></section>
 <section><h2>Personas visibles</h2><p class="nota" id="notaGeo">Distancia no disponible: la búsqueda por cercanía todavía no está activada.</p><div id="personas"></div></section>
+<section id="chat" hidden>
+<h2 id="chatTitulo"></h2>
+<div id="mensajes" style="max-height:280px;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-wrap"></div>
+<form id="fChat"><label>Mensaje <input id="texto" maxlength="500" required autocomplete="off"></label>
+<button>Enviar</button> <button type="button" id="cerrarChat" class="sec">Cerrar chat</button></form>
+</section>
 <section><h2>Solicitudes</h2><div id="solicitudes"></div></section>
 <button id="actualizar" class="sec">Actualizar</button>
 </div>
@@ -72,7 +78,7 @@ a{color:#5b2a86}
 </div>
 <p class="nota">Responsable: TestSoftw27 · <a href="mailto:testsoftw27@gmail.com">testsoftw27@gmail.com</a> · <a href="avisos.html" target="_blank">Avisos y privacidad</a></p>
 </main>
-<script src="api.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="api.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

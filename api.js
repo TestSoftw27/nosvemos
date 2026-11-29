@@ -39,6 +39,10 @@ const api = (() => {
     return d;
   }
   const rpc = (f, args = {}) => pedir('/rest/v1/rpc/' + f, {metodo: 'POST', cuerpo: args});
+  const chatRpc = async (f, args) => {
+    try { return await rpc(f, args); }
+    catch (e) { throw e.message.includes('error 404') ? new Error('El chat todavía no está activado en el servidor.') : e; }
+  };
   async function autenticar(ruta, email, password) {
     guardarSesion(null);
     const d = await pedir(ruta, {metodo: 'POST', cuerpo: {email, password}});
@@ -72,6 +76,8 @@ const api = (() => {
     visibilidad: async on => (await rpc('cambiar_visibilidad', {p_visible: on}))[0],
     compatibles: () => rpc('compatibles'),
     solicitudes: () => rpc('mis_solicitudes'),
+    mensajes: id => chatRpc('ver_mensajes', {p_solicitud: id}),
+    mensaje: (id, t) => chatRpc('enviar_mensaje', {p_solicitud: id, p_texto: t}),
     enviar: id => rpc('enviar_solicitud', {p_para: id}),
     responder: (id, v) => rpc('responder_solicitud', {p_id: id, p_aceptar: v}),
     bloquear: id => rpc('bloquear', {p_usuario: id}),

@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const GENEROS = ['Hombre','Mujer','Hombre Trans','Mujer Trans','No Binario'];
-let perfil = null, cola = Promise.resolve(), ultimaGeo = 0;
+let perfil = null, cola = Promise.resolve(), ultimaGeo = 0, chat = null;
 
 for (const g of GENEROS) {
   $('genero').add(new Option(g, g));
@@ -46,6 +46,23 @@ async function ubicar() {
   if (aplicada === false) decir('Tu nueva posición se aplicará en un par de minutos.');
 }
 
+// Chat de texto: se consulta cada 10 segundos solo mientras está abierto.
+function cerrarChat() { chat = null; $('chat').hidden = true; $('mensajes').replaceChildren(); $('texto').value = ''; }
+async function verChat() {
+  if (!chat) return;
+  const m = await api.mensajes(chat), caja = $('mensajes');
+  const ultimo = String(m.at(-1)?.id ?? '');
+  if (caja.dataset.ultimo === ultimo && caja.children.length) return;
+  caja.dataset.ultimo = ultimo;
+  caja.replaceChildren(...m.map(x => {
+    const p = document.createElement('p');
+    p.textContent = `${x.mio ? 'Vos' : 'La otra persona'} (${new Date(x.creado).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'})}): ${x.texto}`;
+    return p;
+  }));
+  if (!m.length) caja.textContent = 'Todavía no hay mensajes.';
+  caja.scrollTop = caja.scrollHeight;
+}
+
 function boton(texto, accion, sec) {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = texto; if (sec) b.className = 'sec';
@@ -59,7 +76,7 @@ function fila(texto, ...botones) {
 const seguridad = (id, nombre) => [
   boton('Bloquear', async () => {
     if (!confirm(`¿Bloquear a ${nombre}? En esta etapa no se puede deshacer desde la app.`)) return;
-    await api.bloquear(id); await refrescar();
+    await api.bloquear(id); cerrarChat(); await refrescar();
   }, true),
   boton('Denunciar', async () => {
     const motivo = prompt(`Motivo de la denuncia contra ${nombre} (10 a 500 caracteres):`);
@@ -93,7 +110,14 @@ async function refrescar() {
     const base = `${s.nombre} · ${s.genero} · `;
     const acciones = [];
     let texto;
-    if (s.estado === 'aceptada') texto = 'Solicitud aceptada (todavía no hay chat)';
+    if (s.estado === 'aceptada') {
+      texto = 'Solicitud aceptada';
+      acciones.push(boton('Chatear', async () => {
+        cerrarChat(); chat = s.id; delete $('mensajes').dataset.ultimo;
+        try { await verChat(); } catch (e) { chat = null; throw e; }
+        $('chatTitulo').textContent = 'Chat con ' + s.nombre; $('chat').hidden = false; $('chat').scrollIntoView();
+      }));
+    }
     else if (!s.recibida) texto = 'Enviada, sin respuesta';
     else {
       texto = 'Te envió una solicitud';
@@ -151,6 +175,16 @@ $('consGeo').onchange = () => hacer(async () => {
   if (!$('consGeo').checked && visible()) perfil = await api.visibilidad(false);
   await refrescar();
 });
+$('fChat').onsubmit = e => {
+  e.preventDefault();
+  hacer(async () => {
+    const t = $('texto').value.trim();
+    if (!chat || !t) return;
+    await api.mensaje(chat, t); $('texto').value = ''; await verChat();
+  });
+};
+$('cerrarChat').onclick = cerrarChat;
+setInterval(() => { if (chat && !document.hidden) hacer(verChat, true); }, 10000);
 $('actualizar').onclick = () => hacer(reubicar);
 $('salir').onclick = () => hacer(async () => {
   if (visible()) try { await api.visibilidad(false); } catch {}

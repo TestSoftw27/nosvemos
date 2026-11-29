@@ -16,8 +16,8 @@ Abrí `demo.html` en un navegador (demo con ubicación simulada).
 
 ## La demo no incluye
 Registro real, validación de identidad y edad, servidor, base de datos, geolocalización,
-chat ni denuncias. La demo no es para usuarios reales. La app de prueba usa ubicación aproximada (tras ejecutar `supabase/ubicacion.sql`), no usa fotos,
-no verifica identidad ni edad y no tiene chat.
+chat ni denuncias. La demo no es para usuarios reales. La app de prueba usa ubicación aproximada (tras ejecutar `supabase/ubicacion.sql`), incluye chat de texto (`supabase/chat.sql`), no usa fotos,
+no verifica identidad ni edad.
 
 ## Antes de una versión real
 - Verificación de identidad y mayoría de edad.

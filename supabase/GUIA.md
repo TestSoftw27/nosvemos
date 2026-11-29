@@ -9,6 +9,9 @@
 Después de `esquema.sql`, ejecutá una sola vez `ubicacion.sql` en **SQL Editor > New query > Run**.
 Luego recargá la app. Quienes estaban visibles deben volver a activarse.
 
+## Chat
+Ejecutá una sola vez `chat.sql` en **SQL Editor** y recargá la app.
+
 ## Moderación
 - Denuncias: **Table Editor > denuncias** (revisar a diario).
 - Eliminar una cuenta: **Authentication > Users**. Quien tenga la contraseña no podrá volver a usarla,
