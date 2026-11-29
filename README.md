@@ -1,1 +1,24 @@
-# nosvemos
+# NosVemos (prototipo)
+
+App de citas por cercanía en la que cada persona decide cuándo y ante quién se muestra.
+
+## Probar la demo
+Descargá `index.html` y abrilo en un navegador. Usa personas ficticias y no recolecta datos.
+
+## Incluye
+- Visibilidad apagada por defecto y con vencimiento (30 o 60 minutos).
+- Filtros recíprocos de edad y distancia (300 m a 2 km), mostrada en rangos.
+- Lugar público como filtro **opcional**.
+- Vista "así te ven", solicitud de contacto y bloqueo.
+
+## No incluye
+Registro real, validación de identidad y edad, servidor, base de datos, geolocalización,
+chat ni denuncias. **No usar con usuarios reales.**
+
+## Antes de una versión real
+- Verificación de identidad y mayoría de edad.
+- Consentimiento expreso; derechos de acceso, rectificación y supresión (Ley 25.326, Argentina).
+- Cálculo de distancia en el servidor, protección contra triangulación y sin historial de ubicaciones.
+- Denuncias con revisión humana.
+- Revisión legal (datos sensibles y no discriminación) y de las políticas de las tiendas.
+- Verificar marca y dominio del nombre.
