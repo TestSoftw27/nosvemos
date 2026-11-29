@@ -3,7 +3,8 @@
 App de citas por cercanía en la que cada persona decide cuándo y ante quién se muestra.
 
 ## Probar la demo
-Descargá `index.html` y abrilo en un navegador. Usa personas ficticias y no recolecta datos.
+Abrí `demo.html` en un navegador (demo con ubicación simulada).
+`index.html` es la app en construcción (registro y solicitudes). Usa personas ficticias y no recolecta datos.
 
 ## Incluye
 - Visibilidad apagada por defecto y con vencimiento (30 o 60 minutos).
