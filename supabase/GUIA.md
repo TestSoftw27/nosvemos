@@ -5,6 +5,10 @@
    desactivá **Confirm email**; contraseña mínima de 8 caracteres. Guardá.
 3. Probá la app con dos cuentas en dos celulares (o una ventana normal y otra de incógnito).
 
+## Ubicación y cercanía
+Después de `esquema.sql`, ejecutá una sola vez `ubicacion.sql` en **SQL Editor > New query > Run**.
+Luego recargá la app. Quienes estaban visibles deben volver a activarse.
+
 ## Moderación
 - Denuncias: **Table Editor > denuncias** (revisar a diario).
 - Eliminar una cuenta: **Authentication > Users**. Quien tenga la contraseña no podrá volver a usarla,

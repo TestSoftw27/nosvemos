@@ -56,8 +56,13 @@ a{color:#5b2a86}
 </form>
 </section>
 <div id="social" hidden>
-<section><h2>Mi visibilidad</h2><p id="estado"></p><button id="visible"></button></section>
-<section><h2>Personas visibles</h2><p class="nota">Distancia no disponible en esta etapa: la app todavía no usa ubicación.</p><div id="personas"></div></section>
+<section><h2>Mi visibilidad</h2>
+<div id="geo" hidden>
+<label>Distancia máxima <select id="radio"><option value="300">300 m</option><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="2000">2 km</option></select></label>
+<label><input type="checkbox" id="consGeo"> Consiento expresamente que se use mi ubicación mientras estoy visible, para buscar personas cercanas (<a href="avisos.html" target="_blank">cómo se trata</a>).</label>
+</div>
+<p id="estado"></p><button id="visible"></button></section>
+<section><h2>Personas visibles</h2><p class="nota" id="notaGeo">Distancia no disponible: la búsqueda por cercanía todavía no está activada.</p><div id="personas"></div></section>
 <section><h2>Solicitudes</h2><div id="solicitudes"></div></section>
 <button id="actualizar" class="sec">Actualizar</button>
 </div>

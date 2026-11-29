@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const GENEROS = ['Hombre','Mujer','Hombre Trans','Mujer Trans','No Binario'];
-let perfil = null, cola = Promise.resolve();
+let perfil = null, cola = Promise.resolve(), ultimaGeo = 0;
 
 for (const g of GENEROS) {
   $('genero').add(new Option(g, g));
@@ -16,6 +16,23 @@ function hacer(f, silencioso) {
   });
 }
 const visible = () => !!perfil?.visible_hasta && new Date(perfil.visible_hasta) > new Date();
+
+// Pide la posición al celular y la envía; el redondeo definitivo lo hace el servidor.
+async function ubicar() {
+  if (!$('consGeo').checked) throw new Error('Para estar visible, marcá el consentimiento de ubicación.');
+  const pos = await new Promise((ok, mal) => {
+    if (!navigator.geolocation) return mal(new Error('Este navegador no permite obtener la ubicación.'));
+    navigator.geolocation.getCurrentPosition(ok, e => mal(new Error(e.code === 1
+      ? 'No diste permiso de ubicación. Habilitalo en el navegador para estar visible.'
+      : 'No se pudo obtener tu ubicación. Probá de nuevo.')), {enableHighAccuracy: true, timeout: 20000, maximumAge: 15000});
+  });
+  if (pos.coords.accuracy > 200) throw new Error('La ubicación es poco precisa. Activá el GPS y probá en un lugar abierto.');
+  // Se redondea también acá para no enviar la posición exacta.
+  const r = n => Math.round(n * 1000) / 1000;
+  const aplicada = await api.ubicar(r(pos.coords.latitude), r(pos.coords.longitude), +$('radio').value, true);
+  ultimaGeo = Date.now();
+  if (aplicada === false) decir('Tu nueva posición se aplicará en un par de minutos.');
+}
 
 function boton(texto, accion, sec) {
   const b = document.createElement('button');
@@ -45,6 +62,9 @@ async function refrescar() {
   $('consentimientos').hidden = !!perfil;
   document.querySelectorAll('.c').forEach(c => c.required = !perfil);
   if (!perfil) return;
+  const geo = api.hayUbicacion();
+  $('geo').hidden = !geo;
+  $('notaGeo').textContent = geo ? 'La distancia es aproximada. Mantené la app abierta: tras 10 minutos sin actualizar dejás de aparecer.' : 'Distancia no disponible: la búsqueda por cercanía todavía no está activada.';
   $('visible').textContent = visible() ? 'Ocultarme' : 'Estar visible 60 minutos';
   $('estado').textContent = visible()
     ? 'Visible hasta las ' + new Date(perfil.visible_hasta).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'})
@@ -52,7 +72,7 @@ async function refrescar() {
   const [gente, sol] = await Promise.all([api.compatibles(), api.solicitudes()]);
   const conSolicitud = new Set(sol.map(s => s.otro));
   $('personas').replaceChildren(...gente.filter(p => !conSolicitud.has(p.id)).map(p =>
-    fila(`${p.nombre} · ${p.genero} · ${p.rango_edad} años · ${p.situacion}`,
+    fila(`${p.nombre} · ${p.genero} · ${p.rango_edad} años · ${p.situacion}${p.distancia ? ' · ' + p.distancia : ''}`,
       boton('Enviar solicitud', async () => { await api.enviar(p.id); await refrescar(); }),
       ...seguridad(p.id, p.nombre))));
   if (!$('personas').children.length) $('personas').textContent = 'No hay personas nuevas para mostrar.';
@@ -101,14 +121,33 @@ $('fPerfil').onsubmit = e => {
     perfil = await api.guardar(d, !perfil); await refrescar(); decir('Perfil guardado.');
   });
 };
-$('visible').onclick = () => hacer(async () => { perfil = await api.visibilidad(!visible()); await refrescar(); });
-$('actualizar').onclick = () => hacer(refrescar);
-$('salir').onclick = () => hacer(async () => { await api.salir(); location.reload(); });
+$('visible').onclick = () => hacer(async () => {
+  const activar = !visible();
+  if (activar && api.hayUbicacion()) await ubicar();
+  perfil = await api.visibilidad(activar); await refrescar();
+});
+const reubicar = async () => { if (api.hayUbicacion() && visible() && $('consGeo').checked) await ubicar(); await refrescar(); };
+$('radio').onchange = () => hacer(reubicar);
+// Retirar el consentimiento oculta a la persona y borra su ubicación.
+$('consGeo').onchange = () => hacer(async () => {
+  if (!$('consGeo').checked && visible()) perfil = await api.visibilidad(false);
+  await refrescar();
+});
+$('actualizar').onclick = () => hacer(reubicar);
+$('salir').onclick = () => hacer(async () => {
+  if (visible()) try { await api.visibilidad(false); } catch {}
+  await api.salir(); location.reload(); });
 $('borrar').onclick = () => hacer(async () => {
   if (!confirm('¿Borrar tu cuenta, perfil y solicitudes? No se puede deshacer.')) return;
   await api.borrar(); location.reload();
 });
-setInterval(() => { if (perfil && !document.hidden) hacer(refrescar, true); }, 30000);
+setInterval(() => {
+  if (perfil && !document.hidden) hacer(async () => {
+    // Solo se reubica sola si el consentimiento sigue marcado en esta pantalla.
+    if (api.hayUbicacion() && visible() && $('consGeo').checked && Date.now() - ultimaGeo > 55000) await ubicar();
+    await refrescar();
+  }, true);
+}, 30000);
 
 $('aviso').textContent = api.aviso;
 hacer(async () => { await api.iniciar(); if (api.conSesion()) await abrir(); });

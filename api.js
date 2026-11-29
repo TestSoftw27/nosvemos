@@ -2,7 +2,7 @@
 const api = (() => {
   const URL_BASE = 'https://bwpznywsbrxproisuqvh.supabase.co';
   const CLAVE = 'sb_publishable_KNk-1s9Hj58IQn0dLT3RFg_nkqtQcYQ';
-  let sesion = null;
+  let sesion = null, conUbicacion = false;
   try { sesion = JSON.parse(sessionStorage.getItem('nv')); } catch {}
   const guardarSesion = s => {
     sesion = s;
@@ -53,8 +53,12 @@ const api = (() => {
         document.querySelectorAll('#fAcceso button').forEach(b => b.disabled = true);
         throw new Error('El registro todavía no está disponible. Probá recargar más tarde.');
       }
+      // Se activa sola cuando se ejecuta supabase/ubicacion.sql.
+      try { conUbicacion = await pedir('/rest/v1/rpc/ubicacion_lista', {metodo: 'POST', cuerpo: {}}) === 1; } catch {}
     },
     conSesion: () => !!sesion,
+    hayUbicacion: () => conUbicacion,
+    ubicar: (lat, lon, radio, consiente) => rpc('actualizar_ubicacion', {p_lat: lat, p_lon: lon, p_radio: radio, p_consiente: consiente}),
     crear: (e, p) => autenticar('/auth/v1/signup', e, p),
     entrar: (e, p) => autenticar('/auth/v1/token?grant_type=password', e, p),
     salir: async () => { try { await pedir('/auth/v1/logout?scope=local', {metodo: 'POST'}); } catch {} guardarSesion(null); },
