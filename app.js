@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const GENEROS = ['Hombre','Mujer','Hombre Trans','Mujer Trans','No Binario'];
-let perfil = null, ocupado = false;
+let perfil = null, cola = Promise.resolve();
 
 for (const g of GENEROS) {
   $('genero').add(new Option(g, g));
@@ -8,10 +8,12 @@ for (const g of GENEROS) {
   c.type = 'checkbox'; c.value = g; l.append(c, ' ' + g); $('interes').append(l);
 }
 const decir = t => $('msg').textContent = t || '';
-// Ejecuta una acción evitando dobles envíos y mostrando errores.
-async function hacer(f) {
-  if (ocupado) return; ocupado = true; decir('');
-  try { await f(); } catch (e) { decir(e.message); } finally { ocupado = false; }
+// Ejecuta las acciones de a una y muestra los errores.
+function hacer(f, silencioso) {
+  cola = cola.then(async () => {
+    if (!silencioso) decir('');
+    try { await f(); } catch (e) { decir(e.message); }
+  });
 }
 const visible = () => !!perfil?.visible_hasta && new Date(perfil.visible_hasta) > new Date();
 
@@ -106,7 +108,7 @@ $('borrar').onclick = () => hacer(async () => {
   if (!confirm('¿Borrar tu cuenta, perfil y solicitudes? No se puede deshacer.')) return;
   await api.borrar(); location.reload();
 });
-setInterval(() => { if (perfil && !document.hidden) hacer(refrescar); }, 30000);
+setInterval(() => { if (perfil && !document.hidden) hacer(refrescar, true); }, 30000);
 
 $('aviso').textContent = api.aviso;
 hacer(async () => { await api.iniciar(); if (api.conSesion()) await abrir(); });

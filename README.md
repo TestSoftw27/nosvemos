@@ -4,7 +4,7 @@ App de citas por cercanía en la que cada persona decide cuándo y ante quién s
 
 ## Probar la demo
 Abrí `demo.html` en un navegador (demo con ubicación simulada).
-`index.html` es la app en construcción (registro y solicitudes). Usa personas ficticias y no recolecta datos.
+`index.html` es la app de prueba con registro y solicitudes (ver `supabase/GUIA.md`). Usa personas ficticias y no recolecta datos.
 
 ## Incluye
 - Visibilidad apagada por defecto y con vencimiento (30 o 60 minutos).
@@ -14,9 +14,10 @@ Abrí `demo.html` en un navegador (demo con ubicación simulada).
 - Carga local de fotos y elección de la foto visible.
 - Vista "así te ven", solicitud de contacto y bloqueo.
 
-## No incluye
+## La demo no incluye
 Registro real, validación de identidad y edad, servidor, base de datos, geolocalización,
-chat ni denuncias. **No usar con usuarios reales.**
+chat ni denuncias. La demo no es para usuarios reales. La app de prueba todavía no usa fotos ni ubicación,
+no verifica identidad ni edad y no tiene chat.
 
 ## Antes de una versión real
 - Verificación de identidad y mayoría de edad.

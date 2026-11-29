@@ -1,21 +1,73 @@
-// Etapa 1: simulación en memoria. Nada se envía ni se guarda.
+// Conexión con Supabase. La clave "publishable" es pública; el acceso lo limitan las reglas de la base.
 const api = (() => {
-  let yo = null, sol = [], bloq = new Set();
-  const gente = [
-    {id:'a', nombre:'Alex (ficticio)', genero:'Hombre', rango_edad:'25 a 34', situacion:'Tomar un café'},
-    {id:'s', nombre:'Sam (ficticia)', genero:'Mujer', rango_edad:'25 a 34', situacion:'Solo charlar'}
-  ];
-  const ver = () => yo?.visible_hasta ? gente.filter(p => yo.interes.includes(p.genero) && !bloq.has(p.id)) : [];
+  const URL_BASE = 'https://bwpznywsbrxproisuqvh.supabase.co';
+  const CLAVE = 'sb_publishable_KNk-1s9Hj58IQn0dLT3RFg_nkqtQcYQ';
+  let sesion = null;
+  try { sesion = JSON.parse(sessionStorage.getItem('nv')); } catch {}
+  const guardarSesion = s => {
+    sesion = s;
+    try { s ? sessionStorage.setItem('nv', JSON.stringify(s)) : sessionStorage.removeItem('nv'); } catch {}
+  };
+  const MENSAJES = {
+    invalid_credentials: 'Correo o contraseña incorrectos.',
+    user_already_exists: 'Ese correo ya está registrado.',
+    weak_password: 'Elegí una contraseña más segura.',
+    signup_disabled: 'El registro está pausado.',
+    over_request_rate_limit: 'Demasiados intentos. Esperá unos minutos.'
+  };
+  async function pedir(ruta, {metodo = 'GET', cuerpo, prefer, reintento = true} = {}) {
+    const h = {apikey: CLAVE, 'Content-Type': 'application/json'};
+    if (sesion) h.Authorization = 'Bearer ' + sesion.access_token;
+    if (prefer) h.Prefer = prefer;
+    let r;
+    try { r = await fetch(URL_BASE + ruta, {method: metodo, headers: h, body: cuerpo && JSON.stringify(cuerpo)}); }
+    catch { throw new Error('Sin conexión con el servidor.'); }
+    if (r.status === 401 && sesion && reintento) {
+      const vieja = sesion; guardarSesion(null);
+      try {
+        guardarSesion(await pedir('/auth/v1/token?grant_type=refresh_token', {metodo: 'POST', cuerpo: {refresh_token: vieja.refresh_token}}));
+      } catch { location.reload(); throw new Error('La sesión venció. Ingresá de nuevo.'); }
+      return pedir(ruta, {metodo, cuerpo, prefer, reintento: false});
+    }
+    const texto = await r.text();
+    let d = null; try { d = texto ? JSON.parse(texto) : null; } catch {}
+    if (!r.ok) {
+      const codigo = d?.error_code || d?.code;
+      // P0001: mensajes propios de la base, escritos para la persona usuaria.
+      throw new Error(MENSAJES[codigo] || (codigo === 'P0001' ? d.message : `No se pudo completar la acción (error ${r.status}).`));
+    }
+    return d;
+  }
+  const rpc = (f, args = {}) => pedir('/rest/v1/rpc/' + f, {metodo: 'POST', cuerpo: args});
+  async function autenticar(ruta, email, password) {
+    guardarSesion(null);
+    const d = await pedir(ruta, {metodo: 'POST', cuerpo: {email, password}});
+    if (!d?.access_token) throw new Error('No se pudo iniciar la sesión. Revisá que la confirmación de correo esté desactivada en el servidor.');
+    guardarSesion(d);
+  }
   return {
-    aviso: 'SIMULACIÓN: no ingreses datos reales. Nada se guarda ni se envía.',
-    iniciar: async () => {}, conSesion: () => false,
-    crear: async () => {}, entrar: async () => {}, salir: async () => {}, borrar: async () => {},
-    perfil: async () => yo,
-    guardar: async d => (yo = {...yo, ...d}),
-    visibilidad: async on => (yo = {...yo, visible_hasta: on ? new Date(Date.now() + 3600000).toISOString() : null}),
-    compatibles: async () => ver(),
-    solicitudes: async () => sol.filter(s => !bloq.has(s.otro)),
-    enviar: async id => { const p = gente.find(x => x.id === id); sol.push({id, otro:id, nombre:p.nombre, genero:p.genero, estado:'pendiente', recibida:false}); },
-    responder: async () => {}, bloquear: async id => { bloq.add(id); }, denunciar: async () => {}
+    aviso: 'Versión de prueba, solo para mayores de 18. No se verifica identidad ni edad: los perfiles pueden ser falsos.',
+    iniciar: async () => {
+      try { await pedir('/rest/v1/rpc/app_lista', {metodo: 'POST', cuerpo: {}, reintento: true}); }
+      catch (e) {
+        document.querySelectorAll('#fAcceso button').forEach(b => b.disabled = true);
+        throw new Error('El registro todavía no está disponible. Probá recargar más tarde.');
+      }
+    },
+    conSesion: () => !!sesion,
+    crear: (e, p) => autenticar('/auth/v1/signup', e, p),
+    entrar: (e, p) => autenticar('/auth/v1/token?grant_type=password', e, p),
+    salir: async () => { try { await pedir('/auth/v1/logout?scope=local', {metodo: 'POST'}); } catch {} guardarSesion(null); },
+    borrar: async () => { await rpc('borrar_mi_cuenta'); guardarSesion(null); },
+    perfil: async () => (await pedir('/rest/v1/profiles?select=*'))[0] || null,
+    guardar: async (d, nuevo) => (await pedir('/rest/v1/profiles' + (nuevo ? '' : '?id=eq.' + sesion.user.id),
+      {metodo: nuevo ? 'POST' : 'PATCH', cuerpo: d, prefer: 'return=representation'}))[0],
+    visibilidad: async on => (await rpc('cambiar_visibilidad', {p_visible: on}))[0],
+    compatibles: () => rpc('compatibles'),
+    solicitudes: () => rpc('mis_solicitudes'),
+    enviar: id => rpc('enviar_solicitud', {p_para: id}),
+    responder: (id, v) => rpc('responder_solicitud', {p_id: id, p_aceptar: v}),
+    bloquear: id => rpc('bloquear', {p_usuario: id}),
+    denunciar: (id, m) => rpc('denunciar', {p_usuario: id, p_motivo: m})
   };
 })();
