@@ -9,6 +9,8 @@ Descargá `index.html` y abrilo en un navegador. Usa personas ficticias y no rec
 - Visibilidad apagada por defecto y con vencimiento (30 o 60 minutos).
 - Filtros recíprocos de edad y distancia (300 m a 2 km), mostrada en rangos.
 - Lugar público como filtro **opcional**.
+- "Mi género" e "Interés en:" con coincidencia en ambos sentidos.
+- Carga local de fotos y elección de la foto visible.
 - Vista "así te ven", solicitud de contacto y bloqueo.
 
 ## No incluye

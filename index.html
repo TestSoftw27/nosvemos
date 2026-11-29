@@ -16,7 +16,12 @@ button{font:inherit;min-height:44px;border:0;border-radius:22px;padding:0 18px;b
 button.sec{background:#e8e0ef;color:#1f1830}button:disabled{opacity:.6;cursor:default}
 .nota{font-size:14px;color:#544c63}
 .persona{border-top:1px solid #ddd;padding:12px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.persona div{flex:1 1 100%}
+.persona div{flex:1 1 200px}
+fieldset{border:1px solid #ddd;border-radius:8px;margin:10px 0}fieldset label{display:inline-block;margin:6px 12px 6px 0}
+img{width:72px;height:72px;object-fit:cover;border-radius:12px}
+#fotos label{display:inline-block;margin:4px 8px 4px 0;text-align:center}#fotos img{display:block}
+input[type=file]{max-width:100%}
+.persona img{flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -34,6 +39,11 @@ button.sec{background:#e8e0ef;color:#1f1830}button:disabled{opacity:.6;cursor:de
 <div id="app" hidden>
 <section>
 <h2>Mis condiciones</h2>
+<label>Mi género <select id="genero"><option value="">Elegir…</option></select></label>
+<fieldset id="interes"><legend>Interés en:</legend></fieldset>
+<label>Mis fotos <input type="file" id="subir" accept="image/*" multiple></label>
+<p class="nota">Elegí cuál es la visible. Las fotos quedan solo en este navegador y se pierden al recargar.</p>
+<div id="fotos"></div>
 <label>Mi edad <input type="number" id="edad" min="18" max="99" value="30"></label>
 <label>Pueden verme personas de <input type="number" id="desde" min="18" max="99" value="18"> a <input type="number" id="hasta" min="18" max="99" value="60"></label>
 <label>Distancia máxima
@@ -46,18 +56,40 @@ button.sec{background:#e8e0ef;color:#1f1830}button:disabled{opacity:.6;cursor:de
 <button id="visible">Estoy visible</button>
 <p id="estado" role="status"></p>
 </section>
-<section><h2>Así te ven</h2><p id="vista"></p></section>
+<section><h2>Así te ven</h2><img id="miFoto" alt="Tu foto visible" hidden><p id="vista"></p></section>
 <section><h2>Cerca tuyo</h2><div id="lista"></div></section>
 </div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
+const GENEROS = ['Hombre','Mujer','Hombre Trans','Mujer Trans','No Binario'];
+for (const g of GENEROS) {
+  $('genero').add(new Option(g, g));
+  const l = document.createElement('label'), c = document.createElement('input');
+  c.type = 'checkbox'; c.value = g; l.append(c, ' ' + g); $('interes').append(l);
+}
+const misIntereses = () => [...document.querySelectorAll('#interes input:checked')].map(c => c.value);
+let miFoto = '';
+$('subir').onchange = () => {
+  for (const f of $('subir').files) {
+    if (!f.type.startsWith('image/')) continue;
+    const url = URL.createObjectURL(f), l = document.createElement('label'), i = new Image(), c = document.createElement('input');
+    i.src = url; i.alt = 'Foto ' + ($('fotos').children.length + 1);
+    c.type = 'radio'; c.name = 'visibleFoto'; c.onchange = () => miFoto = url;
+    if (!miFoto) { c.checked = true; miFoto = url; }
+    l.append(i, c, ' Visible'); $('fotos').append(l);
+  }
+  $('subir').value = ''; pintar();
+};
+// Imagen de relleno para las personas ficticias (representa su foto visible).
+const avatar = (n, color) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="${color}"/><text x="36" y="47" font-size="32" font-family="sans-serif" text-anchor="middle" fill="#fff">${n[0]}</text></svg>`);
+
 // Personas ficticias; distancia en metros respecto de quien usa la demo.
 const personas = [
-  {n:'Alex',  edad:27, d:180,  min:22, max:40, radio:500,  publico:true,  s:'Tomando un café'},
-  {n:'Sam',   edad:34, d:420,  min:28, max:50, radio:1000, publico:false, s:'Solo charlar'},
-  {n:'Cris',  edad:45, d:850,  min:35, max:60, radio:2000, publico:true,  s:'En un evento'},
-  {n:'Noa',   edad:23, d:1600, min:18, max:32, radio:2000, publico:false, s:'Solo charlar'}
+  {n:'Alex', genero:'Hombre', interes:GENEROS, foto:avatar('Alex','#5b2a86'),  edad:27, d:180,  min:22, max:40, radio:500,  publico:true,  s:'Tomando un café'},
+  {n:'Sam', genero:'Mujer', interes:GENEROS, foto:avatar('Sam','#a3284e'),   edad:34, d:420,  min:28, max:50, radio:1000, publico:false, s:'Solo charlar'},
+  {n:'Cris', genero:'No Binario', interes:GENEROS, foto:avatar('Cris','#1d6b57'),  edad:45, d:850,  min:35, max:60, radio:2000, publico:true,  s:'En un evento'},
+  {n:'Noa', genero:'Mujer Trans', interes:['Hombre','Hombre Trans','No Binario'], foto:avatar('Noa','#8a4b00'),   edad:23, d:1600, min:18, max:32, radio:2000, publico:false, s:'Solo charlar'}
 ];
 let hasta = 0;
 const estados = {}; // nombre -> 'enviada' | 'aceptada' | 'bloqueada'
@@ -68,6 +100,8 @@ const num = id => Number($(id).value);
 
 function motivoOculto() {
   if (!(num('edad') >= 18)) return 'La demo es solo para mayores de 18.';
+  if (!$('genero').value) return 'Elegí tu género.';
+  if (!misIntereses().length) return 'Elegí al menos una opción en "Interés en:".';
   if (!(num('desde') >= 18 && num('desde') <= num('hasta'))) return 'Revisá el rango de edad.';
   if ($('soloPublico').checked && $('lugar').value !== 'publico') return 'Elegiste mostrarte solo en lugares públicos.';
   return '';
@@ -75,7 +109,8 @@ function motivoOculto() {
 // Regla recíproca: ambas personas deben cumplir las condiciones de la otra.
 function compatible(p) {
   const yo = num('edad');
-  return p.d <= num('radio') && p.d <= p.radio && yo >= p.min && yo <= p.max &&
+  return misIntereses().includes(p.genero) && p.interes.includes($('genero').value) &&
+         p.d <= num('radio') && p.d <= p.radio && yo >= p.min && yo <= p.max &&
          p.edad >= num('desde') && p.edad <= num('hasta');
 }
 function boton(texto, accion, secundario) {
@@ -93,14 +128,18 @@ function pintar() {
   if ($('estado').textContent !== estado) $('estado').textContent = estado;
   $('vista').textContent = visible ? `Persona de ${decada(num('edad'))} años · ${$('situacion').value} · distancia aproximada` : 'Nadie te ve ahora.';
 
+  $('miFoto').hidden = !(visible && miFoto); if (miFoto) $('miFoto').src = miFoto;
+  if (visible) $('vista').textContent += ' · ' + $('genero').value + (miFoto ? '' : ' · sin foto');
+
   const lista = $('lista'); lista.textContent = '';
   const cercanas = visible ? personas.filter(p => estados[p.n] !== 'bloqueada' && compatible(p)) : [];
   if (!cercanas.length) { lista.textContent = visible ? 'No hay personas que coincidan con las condiciones.' : 'Activá tu visibilidad para ver a otras personas.'; return; }
   for (const p of cercanas) {
     const fila = document.createElement('article'); fila.className = 'persona';
     const info = document.createElement('div'), e = estados[p.n];
-    info.textContent = `${p.n} · ${decada(p.edad)} años · ${rango(p.d)} · ${p.s}${p.publico ? ' · en lugar público' : ''}`;
-    fila.append(info);
+    info.textContent = `${p.n} · ${p.genero} · ${decada(p.edad)} años · ${rango(p.d)} · ${p.s}${p.publico ? ' · en lugar público' : ''}`;
+    const foto = new Image(); foto.src = p.foto; foto.alt = 'Foto visible de ' + p.n;
+    fila.append(foto, info);
     if (!e) fila.append(boton('Enviar solicitud', () => estados[p.n] = 'enviada'));
     if (e === 'enviada') fila.append(boton('Solicitud enviada', null), boton('Simular que acepta', () => estados[p.n] = 'aceptada', true));
     if (e === 'aceptada') fila.append(boton('Contacto aceptado (chat no incluido)', null));
