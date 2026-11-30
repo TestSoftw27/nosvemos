@@ -50,7 +50,7 @@ const api = (() => {
     guardarSesion(d);
   }
   return {
-    aviso: 'Versión de prueba, solo para mayores de 18. No se verifica identidad ni edad: los perfiles pueden ser falsos.',
+    aviso: 'Versión de prueba, solo para mayores de 18.',
     iniciar: async () => {
       try { await pedir('/rest/v1/rpc/app_lista', {metodo: 'POST', cuerpo: {}, reintento: true}); }
       catch (e) {

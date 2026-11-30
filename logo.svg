@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 35 1180 195" role="img" aria-label="¿NosVemos?" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g stroke="#1F1830" stroke-width="18">
+<path d="M52 130V140C52 154 20 156 22 178C24 206 62 208 76 190"/>
+<g transform="translate(80 0)"><path d="M40 200V60L130 200V60"/><circle cx="208" cy="154" r="46"/><path d="M340 112C325 96 280 98 282 125C284 150 340 146 342 174C344 204 292 208 276 188"/><path d="M372 60L427 200L482 60"/></g>
+<path transform="translate(693 0)" d="M340 112C325 96 280 98 282 125C284 150 340 146 342 174C344 204 292 208 276 188"/>
+<path d="M1096 82C1104 52 1166 52 1164 90C1162 118 1128 116 1128 144V152"/>
+</g>
+<g fill="#1F1830"><circle cx="52" cy="98" r="12"/><circle cx="1128" cy="196" r="12"/></g>
+<g stroke="#E26200" stroke-width="20" transform="translate(-6 0)">
+<circle cx="670" cy="150" r="54" fill="#E26200" fill-opacity=".16" stroke="none"/><path d="M616 150H724A54 54 0 1 0 711 185"/><circle cx="878" cy="150" r="54" fill="#E26200" fill-opacity=".16"/>
+<path fill="none" d="M616 150H724" stroke-width="16"/>
+<path d="M724 180V137C730 110 770 110 774 137V180M774 137C778 110 818 110 824 137V180" stroke-width="15"/>
+<path d="M625 120Q610 98 592 94M923 120Q936 100 950 96" stroke-width="12"/>
+</g>
+</svg>
