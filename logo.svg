@@ -7,11 +7,12 @@
 </g>
 <g fill="#1F1830"><circle cx="52" cy="98" r="12"/><circle cx="1128" cy="196" r="12"/></g>
 <g stroke="#E26200" stroke-width="20" transform="translate(-6 0)">
-<circle cx="670" cy="150" r="54" fill="#E26200" fill-opacity=".24" stroke="none"/><path d="M616 150H724A54 54 0 1 0 711 185"/><circle cx="878" cy="150" r="54" fill="#E26200" fill-opacity=".24"/>
-<path fill="none" d="M616 150H724" stroke-width="16"/>
-<path d="M724 180V137C730 110 770 110 774 137V180M774 137C778 110 818 110 824 137V180" stroke-width="15"/>
-<path d="M620 128L600 118Q588 108 586 94M928 128L948 118Q956 102 966 92" stroke-width="13"/>
-<path d="M617 128H625M923 128H931" stroke-width="22"/>
-<path d="M640 132Q648 117 664 112M644 178Q649 184 656 187M848 132Q856 117 872 112M857 140L866 132" stroke="#fff" stroke-width="7"/>
+<circle transform="translate(-18 0)" cx="670" cy="150" r="54" fill="#E26200" fill-opacity=".24" stroke="none"/><path d="M724 148A54 54 0 1 0 702 193.5" transform="translate(-18 0)"/><circle cx="878" cy="150" r="54" fill="#E26200" fill-opacity=".24"/>
+
+<path d="M697 120Q716 120 724 142" stroke-width="12"/><path d="M724 180V137C730 110 770 110 774 137V180M774 137C778 110 818 110 824 137V180" stroke-width="20"/>
+<path d="M602 128L582 118Q572 108 572 94M928 128L948 118Q956 102 966 92" stroke-width="13"/>
+<path d="M599 128H607M923 128H931" stroke-width="22"/>
+<path d="M848 132Q856 117 872 112M857 140L866 132" stroke="#fff" stroke-width="7"/>
 </g>
+<g stroke="#1F1830" transform="translate(-24 0)"><path d="M619 146Q670 172 721 146" stroke-width="16"/><path d="M647 166L641 178M670 172V186M693 166L699 178" stroke-width="7"/></g>
 </svg>
