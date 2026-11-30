@@ -12,6 +12,13 @@ Luego recargá la app. Quienes estaban visibles deben volver a activarse.
 ## Chat
 Ejecutá una sola vez `chat.sql` en **SQL Editor** y recargá la app.
 
+## Chats en tiempo real
+Ejecutá una sola vez `chat2.sql` en **SQL Editor**, después de `chat.sql`, y recargá la app.
+Agrega la lista con no leídos, "escribiendo…" y la entrega al instante.
+
+La app usa canales públicos de Realtime con nombres secretos. En la configuración de Realtime del panel, la opción **Allow public access** tiene que estar activada; si está desactivada, los chats igual funcionan, consultando cada pocos segundos y sin "escribiendo…".
+Realtime tiene límites de uso según el plan: revisalos en el panel.
+
 ## Fotos
 Ejecutá una sola vez `fotos.sql` en **SQL Editor**, después de `esquema.sql` y `ubicacion.sql`.
 Si alguna vez ejecutás `ubicacion.sql` después, la foto deja de ser obligatoria: avisá antes.

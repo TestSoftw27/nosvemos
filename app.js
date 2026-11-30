@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const GENEROS = ['Hombre','Mujer','Hombre Trans','Mujer Trans','No Binario'];
-let perfil = null, cola = Promise.resolve(), ultimaGeo = 0, chat = null, foto = {activa: false, datos: null}, fotoNueva = null;
+let perfil = null, cola = Promise.resolve(), ultimaGeo = 0, foto = {activa: false, datos: null}, fotoNueva = null;
 let selfie = null;
 const fotos = new Map(); // fotos ajenas ya pedidas, con su hora
 
@@ -9,7 +9,7 @@ for (const g of GENEROS) {
   const l = document.createElement('label'), c = document.createElement('input');
   c.type = 'checkbox'; c.value = g; l.append(c, ' ' + g); $('interes').append(l);
 }
-const decir = t => $('msg').textContent = t || '';
+const decir = t => { $('msg').textContent = t || ''; $('chatError').textContent = t || ''; };
 // Ejecuta las acciones de a una y muestra los errores.
 function hacer(f, silencioso) {
   cola = cola.then(async () => {
@@ -46,23 +46,6 @@ async function ubicar() {
   const aplicada = await api.ubicar(r(pos.coords.latitude), r(pos.coords.longitude), +$('radio').value, true);
   ultimaGeo = Date.now();
   if (aplicada === false) decir('Tu nueva posición se aplicará en un par de minutos.');
-}
-
-// Chat de texto: se consulta cada 10 segundos solo mientras está abierto.
-function cerrarChat() { chat = null; $('chat').hidden = true; $('mensajes').replaceChildren(); $('texto').value = ''; }
-async function verChat() {
-  if (!chat) return;
-  const m = await api.mensajes(chat), caja = $('mensajes');
-  const ultimo = String(m.at(-1)?.id ?? '');
-  if (caja.dataset.ultimo === ultimo && caja.children.length) return;
-  caja.dataset.ultimo = ultimo;
-  caja.replaceChildren(...m.map(x => {
-    const p = document.createElement('p');
-    p.textContent = `${x.mio ? 'Vos' : 'La otra persona'} (${new Date(x.creado).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'})}): ${x.texto}`;
-    return p;
-  }));
-  if (!m.length) caja.textContent = 'Todavía no hay mensajes.';
-  caja.scrollTop = caja.scrollHeight;
 }
 
 // Recorta al centro y reduce a 400 px. Al volver a dibujarla se descartan metadatos como el GPS.
@@ -131,7 +114,7 @@ function fila(texto, ...botones) {
 const seguridad = (id, nombre) => [
   boton('Bloquear', async () => {
     if (!confirm(`¿Bloquear a ${nombre}? En esta etapa no se puede deshacer desde la app.`)) return;
-    await api.bloquear(id); cerrarChat(); await refrescar();
+    await api.bloquear(id); await refrescar();
   }, true),
   boton('Denunciar', async () => {
     const motivo = prompt(`Motivo de la denuncia contra ${nombre} (10 a 500 caracteres):`);
@@ -171,11 +154,7 @@ async function refrescar() {
     let texto;
     if (s.estado === 'aceptada') {
       texto = 'Solicitud aceptada';
-      acciones.push(boton('Chatear', async () => {
-        cerrarChat(); chat = s.id; delete $('mensajes').dataset.ultimo;
-        try { await verChat(); } catch (e) { chat = null; throw e; }
-        $('chatTitulo').textContent = 'Chat con ' + s.nombre; $('chat').hidden = false; $('chat').scrollIntoView();
-      }));
+      acciones.push(boton('Chatear', async () => { await chats.actualizar(sol); chats.abrir(s.id); }));
     }
     else if (!s.recibida) texto = 'Enviada, sin respuesta';
     else {
@@ -186,6 +165,7 @@ async function refrescar() {
     return conFoto(fila(base + texto, ...acciones, ...seguridad(s.otro, s.nombre)), s.otro);
   }));
   if (!sol.length) $('solicitudes').textContent = 'No tenés solicitudes.';
+  await chats.actualizar(sol);
 }
 
 async function abrir() {
@@ -259,23 +239,13 @@ $('consGeo').onchange = () => hacer(async () => {
   if (!$('consGeo').checked && visible()) perfil = await api.visibilidad(false);
   await refrescar();
 });
-$('fChat').onsubmit = e => {
-  e.preventDefault();
-  hacer(async () => {
-    const t = $('texto').value.trim();
-    if (!chat || !t) return;
-    await api.mensaje(chat, t); $('texto').value = ''; await verChat();
-  });
-};
-$('cerrarChat').onclick = cerrarChat;
-setInterval(() => { if (chat && !document.hidden) hacer(verChat, true); }, 10000);
 $('actualizar').onclick = () => hacer(reubicar);
 $('salir').onclick = () => hacer(async () => {
   if (visible()) try { await api.visibilidad(false); } catch {}
-  await api.salir(); location.reload(); });
+  await api.salir(); chats.olvidar(); location.reload(); });
 $('borrar').onclick = () => hacer(async () => {
   if (!confirm('¿Borrar tu cuenta, perfil y solicitudes? No se puede deshacer.')) return;
-  await api.borrar(); location.reload();
+  await api.borrar(); chats.olvidar(); location.reload();
 });
 setInterval(() => {
   if (perfil && !document.hidden) hacer(async () => {
@@ -286,4 +256,5 @@ setInterval(() => {
 }, 30000);
 
 $('aviso').textContent = api.aviso;
+chats.iniciar();
 hacer(async () => { await api.iniciar(); if (api.conSesion()) await abrir(); });

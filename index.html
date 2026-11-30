@@ -21,6 +21,35 @@ a{color:#5b2a86}
 #logo{display:block;width:100%;height:auto;margin:auto}
 .foto{display:block;width:96px;height:96px;object-fit:cover;border-radius:16px}
 input[type=file]{padding:6px!important}
+[hidden]{display:none!important}
+.itemChat{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:10px 0;border-radius:0;border-top:1px solid #ddd;background:none;color:inherit;text-align:left}
+.itemChat .foto{width:52px;height:52px;border-radius:50%;flex:none}.itemChat strong{display:block}
+.resumen{flex:1;min-width:0}.previa{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:#544c63}
+.itemChat.nuevo .previa{color:#1f1830;font-weight:700}.itemChat time{font-size:12px;color:#544c63}
+.globo{display:inline-block;min-width:22px;padding:0 5px;border-radius:11px;background:#F57200;color:#1f1830;font-size:13px;font-weight:700;line-height:22px;text-align:center}
+body.chatAbierto{overflow:hidden}body.conColapsados main{padding-bottom:130px}
+#chat{position:fixed;top:0;left:0;right:0;height:100%;height:100dvh;max-width:440px;margin:auto;display:flex;flex-direction:column;background:#F1E5FF;z-index:10}
+#chat header{position:relative;z-index:3;display:flex;align-items:center;gap:8px;padding:8px;background:#fff;border-bottom:1px solid #d8c8ee}
+#chat header button,#chat summary{margin:0;padding:0 12px;background:#e8e0ef;color:#1f1830}
+#chatFoto{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.quien{flex:1;min-width:0}.quien h2{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#escribiendo{display:block;min-height:20px;font-size:13px;color:#5b2a86}
+#chatMenu{position:relative}#chat summary{list-style:none;min-height:44px;line-height:44px;border-radius:22px;cursor:pointer}#chat summary::-webkit-details-marker{display:none}
+#chatSeguridad{position:absolute;right:0;top:50px;display:flex;flex-direction:column;gap:6px;padding:10px;background:#fff;border:1px solid #d8c8ee;border-radius:12px;z-index:2}
+#chat #chatSeguridad button{padding:0 18px}
+#mensajes{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding:12px}
+.burbuja{flex:none;max-width:80%;padding:8px 12px;border-radius:16px;overflow-wrap:anywhere;white-space:pre-wrap}
+.burbuja.mia{align-self:flex-end;background:#5b2a86;color:#fff;border-bottom-right-radius:4px}
+.burbuja.suya{align-self:flex-start;background:#fff;border-bottom-left-radius:4px}
+.burbuja time{display:block;font-size:11px;opacity:.75;text-align:right}
+.frase{flex:none;align-self:flex-start;text-align:left;padding:8px 16px}
+#chatError{margin:0;padding:6px 12px;background:#fff3cd}#chatError:empty{display:none}
+#fChat{display:flex;gap:8px;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:#fff}
+#fChat input{flex:1;min-width:0}#fChat button{margin:0}
+#colapsados{position:fixed;left:0;right:0;bottom:0;max-width:440px;max-height:120px;overflow-y:auto;margin:auto;display:flex;flex-wrap:wrap;gap:8px;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 10px #0002;z-index:5}
+#chat #colapsados{position:static;margin:0;max-width:none;z-index:auto;flex:none;flex-wrap:nowrap;overflow-x:auto;box-shadow:none;border-bottom:1px solid #d8c8ee;padding:6px 8px}
+.ficha{display:flex;flex:none;max-width:100%}.ficha button{margin:0}
+.ficha .restaurar,#chat .ficha .restaurar{border-radius:22px 0 0 22px;max-width:230px;white-space:nowrap;overflow:hidden}.ficha .globo{margin-left:6px}
+.ficha .quitar{border-radius:0 22px 22px 0;padding:0 14px;border-left:1px solid #fff8;font-size:20px}
 </style>
 </head>
 <body>
@@ -84,13 +113,10 @@ input[type=file]{padding:6px!important}
 <p id="ayudaGeo" class="nota" role="status"></p>
 </div>
 <p id="estado"></p><button id="visible"></button></section>
+<section><h2>Chats</h2><div id="listaChats"></div>
+<button type="button" id="activarAvisos" class="sec" hidden>Activar avisos de mensajes</button>
+<p id="estadoAvisos" class="nota" role="status"></p></section>
 <section><h2>Personas visibles</h2><p class="nota" id="notaGeo">Distancia no disponible: la búsqueda por cercanía todavía no está activada.</p><div id="personas"></div></section>
-<section id="chat" hidden>
-<h2 id="chatTitulo"></h2>
-<div id="mensajes" style="max-height:280px;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-wrap"></div>
-<form id="fChat"><label>Mensaje <input id="texto" maxlength="500" required autocomplete="off"></label>
-<button>Enviar</button> <button type="button" id="cerrarChat" class="sec">Cerrar chat</button></form>
-</section>
 <section><h2>Solicitudes</h2><div id="solicitudes"></div></section>
 <button id="actualizar" class="sec">Actualizar</button>
 </div>
@@ -98,7 +124,22 @@ input[type=file]{padding:6px!important}
 </div>
 <p class="nota">Responsable: TestSoftw27 · <a href="mailto:testsoftw27@gmail.com">testsoftw27@gmail.com</a> · <a href="avisos.html" target="_blank">Avisos y privacidad</a></p>
 </main>
-<script src="api.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<div id="chat" role="dialog" aria-labelledby="chatTitulo" hidden>
+<header>
+<button type="button" id="volverChat" aria-label="Volver">‹ Volver</button>
+<img id="chatFoto" alt="" hidden>
+<div class="quien"><h2 id="chatTitulo"></h2><span id="escribiendo" role="status"></span></div>
+<button type="button" id="colapsarChat" aria-label="Colapsar chat" title="Colapsar">▼</button>
+<details id="chatMenu"><summary aria-label="Opciones de seguridad">⋮</summary><div id="chatSeguridad"></div></details>
+</header>
+<div id="mensajes" aria-live="polite"></div>
+<p id="chatError" role="alert"></p>
+<form id="fChat"><input id="texto" maxlength="500" required autocomplete="off" placeholder="Escribí un mensaje" aria-label="Mensaje"><button id="enviar">Enviar</button></form>
+</div>
+<div id="colapsados" aria-label="Chats colapsados" hidden></div>
+<script src="api.js?v=9"></script>
+<script src="tiempo.js?v=9"></script>
+<script src="chat.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

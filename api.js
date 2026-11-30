@@ -78,6 +78,13 @@ const api = (() => {
     solicitudes: () => rpc('mis_solicitudes'),
     mensajes: id => chatRpc('ver_mensajes', {p_solicitud: id}),
     mensaje: (id, t) => chatRpc('enviar_mensaje', {p_solicitud: id, p_texto: t}),
+    // null mientras no se ejecute supabase/chat2.sql; otros errores se informan.
+    misChats: async () => {
+      try { return await rpc('mis_chats'); }
+      catch (e) { if (e.message.includes('error 404')) return null; throw e; }
+    },
+    marcarLeido: (id, hasta) => rpc('marcar_leido', {p_solicitud: id, p_hasta: hasta}),
+    urlTiempoReal: URL_BASE.replace('https:', 'wss:') + '/realtime/v1/websocket?apikey=' + CLAVE + '&vsn=1.0.0',
     // Mientras no se ejecute supabase/fotos.sql, la consulta falla y la foto no se pide.
     miFoto: async () => {
       try { return {activa: true, datos: await rpc('ver_foto', {p_usuario: sesion.user.id})}; }
