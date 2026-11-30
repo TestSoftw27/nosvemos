@@ -78,6 +78,13 @@ const api = (() => {
     solicitudes: () => rpc('mis_solicitudes'),
     mensajes: id => chatRpc('ver_mensajes', {p_solicitud: id}),
     mensaje: (id, t) => chatRpc('enviar_mensaje', {p_solicitud: id, p_texto: t}),
+    // Mientras no se ejecute supabase/fotos.sql, la consulta falla y la foto no se pide.
+    miFoto: async () => {
+      try { return {activa: true, datos: await rpc('ver_foto', {p_usuario: sesion.user.id})}; }
+      catch { return {activa: false, datos: null}; }
+    },
+    foto: id => rpc('ver_foto', {p_usuario: id}),
+    guardarFoto: d => rpc('guardar_foto', {p_datos: d, p_consiente: true}),
     enviar: id => rpc('enviar_solicitud', {p_para: id}),
     responder: (id, v) => rpc('responder_solicitud', {p_id: id, p_aceptar: v}),
     bloquear: id => rpc('bloquear', {p_usuario: id}),

@@ -19,6 +19,8 @@ a{color:#5b2a86}
 #aviso,#msg{background:#fff3cd;border-radius:8px;padding:10px}#msg:empty{display:none}#msg{position:sticky;top:8px}
 .fila{border-top:1px solid #ddd;padding:12px 0}
 #logo{display:block;width:100%;height:auto;margin:auto}
+.foto{display:block;width:96px;height:96px;object-fit:cover;border-radius:16px}
+input[type=file]{padding:6px!important}
 </style>
 </head>
 <body>
@@ -48,6 +50,11 @@ a{color:#5b2a86}
 <label>Quiero ver y que me vean personas desde (edad) <input type="number" id="desde" required min="18" max="99" value="18"></label>
 <label>Hasta (edad) <input type="number" id="hasta" required min="18" max="99" value="99"></label>
 <label>Situación <select id="situacion"><option>Solo charlar</option><option>Tomar un café</option><option>Ir a un evento</option></select></label>
+<div id="bloqueFoto" hidden>
+<img id="miFoto" class="foto" alt="Tu foto de perfil" hidden>
+<label>Foto de perfil (obligatoria) <input type="file" id="archivo" accept="image/*"></label>
+<label><input type="checkbox" id="consFoto"> Es una foto mía y consiento que la vean personas compatibles o con solicitudes (<a href="avisos.html" target="_blank">cómo se trata</a>).</label>
+</div>
 <fieldset id="consentimientos"><legend>Consentimiento</legend>
 <label><input type="checkbox" class="c"> Declaro que tengo 18 años o más.</label>
 <label><input type="checkbox" class="c"> Leí y acepto los <a href="avisos.html" target="_blank">términos y la política de privacidad</a>.</label>
@@ -79,7 +86,7 @@ a{color:#5b2a86}
 </div>
 <p class="nota">Responsable: TestSoftw27 · <a href="mailto:testsoftw27@gmail.com">testsoftw27@gmail.com</a> · <a href="avisos.html" target="_blank">Avisos y privacidad</a></p>
 </main>
-<script src="api.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="api.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

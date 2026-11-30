@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const GENEROS = ['Hombre','Mujer','Hombre Trans','Mujer Trans','No Binario'];
-let perfil = null, cola = Promise.resolve(), ultimaGeo = 0, chat = null;
+let perfil = null, cola = Promise.resolve(), ultimaGeo = 0, chat = null, foto = {activa: false, datos: null}, fotoNueva = null;
+const fotos = new Map(); // fotos ajenas ya pedidas, con su hora
 
 for (const g of GENEROS) {
   $('genero').add(new Option(g, g));
@@ -63,6 +64,31 @@ async function verChat() {
   caja.scrollTop = caja.scrollHeight;
 }
 
+// Recorta al centro y reduce a 400 px. Al volver a dibujarla se descartan metadatos como el GPS.
+async function reducir(archivo) {
+  const url = URL.createObjectURL(archivo), img = new Image();
+  try { img.src = url; await img.decode(); }
+  catch { throw new Error('No se pudo leer la imagen. Probá con una foto JPG o PNG.'); }
+  finally { URL.revokeObjectURL(url); }
+  const lado = Math.min(img.naturalWidth, img.naturalHeight);
+  if (lado < 200) throw new Error('La foto es muy chica: necesita al menos 200 píxeles por lado.');
+  const c = document.createElement('canvas'); c.width = c.height = Math.min(400, lado);
+  c.getContext('2d').drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, c.width, c.height);
+  for (const q of [0.8, 0.65, 0.5, 0.35]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= 120000) return d; }
+  throw new Error('No se pudo reducir la foto. Probá con otra.');
+}
+function mostrarMiFoto(d) { $('miFoto').hidden = !d; if (d) $('miFoto').src = d; }
+// Agrega la foto de otra persona cuando llega; se vuelve a pedir pasado un minuto.
+function conFoto(elemento, id) {
+  if (!foto.activa) return elemento;
+  const img = document.createElement('img'); img.className = 'foto'; img.alt = 'Foto de perfil'; img.hidden = true;
+  elemento.prepend(img);
+  let c = fotos.get(id);
+  if (!c || Date.now() - c.hora > 60000) { c = {hora: Date.now(), pedido: api.foto(id)}; fotos.set(id, c); }
+  c.pedido.then(d => { if (d) { img.src = d; img.hidden = false; } }, () => fotos.delete(id));
+  return elemento;
+}
+
 function boton(texto, accion, sec) {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = texto; if (sec) b.className = 'sec';
@@ -90,6 +116,9 @@ async function refrescar() {
   $('social').hidden = !perfil;
   $('consentimientos').hidden = !!perfil;
   document.querySelectorAll('.c').forEach(c => c.required = !perfil);
+  if (!foto.activa) foto = await api.miFoto();
+  $('bloqueFoto').hidden = !foto.activa;
+  mostrarMiFoto(fotoNueva || foto.datos);
   if (!perfil) return;
   await api.revisarUbicacion();
   const geo = api.hayUbicacion();
@@ -102,9 +131,9 @@ async function refrescar() {
   const [gente, sol] = await Promise.all([api.compatibles(), api.solicitudes()]);
   const conSolicitud = new Set(sol.map(s => s.otro));
   $('personas').replaceChildren(...gente.filter(p => !conSolicitud.has(p.id)).map(p =>
-    fila(`${p.nombre} · ${p.genero} · ${p.rango_edad} años · ${p.situacion}${p.distancia ? ' · ' + p.distancia : ''}`,
+    conFoto(fila(`${p.nombre} · ${p.genero} · ${p.rango_edad} años · ${p.situacion}${p.distancia ? ' · ' + p.distancia : ''}`,
       boton('Enviar solicitud', async () => { await api.enviar(p.id); await refrescar(); }),
-      ...seguridad(p.id, p.nombre))));
+      ...seguridad(p.id, p.nombre)), p.id)));
   if (!$('personas').children.length) $('personas').textContent = 'No hay personas nuevas para mostrar.';
   $('solicitudes').replaceChildren(...sol.map(s => {
     const base = `${s.nombre} · ${s.genero} · `;
@@ -124,7 +153,7 @@ async function refrescar() {
       for (const [t, v] of [['Aceptar', true], ['Rechazar', false]])
         acciones.push(boton(t, async () => { await api.responder(s.id, v); await refrescar(); }, !v));
     }
-    return fila(base + texto, ...acciones, ...seguridad(s.otro, s.nombre));
+    return conFoto(fila(base + texto, ...acciones, ...seguridad(s.otro, s.nombre)), s.otro);
   }));
   if (!sol.length) $('solicitudes').textContent = 'No tenés solicitudes.';
 }
@@ -155,9 +184,22 @@ $('fPerfil').onsubmit = e => {
       edad_min: +$('desde').value, edad_max: +$('hasta').value, situacion: $('situacion').value};
     if (d.nombre.length < 2) throw new Error('El nombre necesita al menos 2 caracteres.');
     if (d.edad_min > d.edad_max) throw new Error('Revisá el rango de edad.');
-    perfil = await api.guardar(d, !perfil); await refrescar(); decir('Perfil guardado.');
+    if (foto.activa && !foto.datos && !fotoNueva) throw new Error('Subí una foto de perfil: es obligatoria.');
+    if (fotoNueva && !$('consFoto').checked) throw new Error('Marcá el consentimiento de la foto.');
+    perfil = await api.guardar(d, !perfil);
+    if (fotoNueva) {
+      await api.guardarFoto(fotoNueva);
+      foto.datos = fotoNueva; fotoNueva = null; $('archivo').value = ''; $('consFoto').checked = false;
+    }
+    await refrescar(); decir('Perfil guardado.');
   });
 };
+$('archivo').onchange = () => hacer(async () => {
+  fotoNueva = null; mostrarMiFoto(foto.datos);
+  const f = $('archivo').files[0]; if (!f) return;
+  fotoNueva = await reducir(f); mostrarMiFoto(fotoNueva);
+  decir('Marcá el consentimiento de la foto y tocá "Guardar perfil".');
+});
 $('visible').onclick = () => hacer(async () => {
   const activar = !visible();
   if (activar) await api.revisarUbicacion();

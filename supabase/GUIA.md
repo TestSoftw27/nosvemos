@@ -12,7 +12,13 @@ Luego recargá la app. Quienes estaban visibles deben volver a activarse.
 ## Chat
 Ejecutá una sola vez `chat.sql` en **SQL Editor** y recargá la app.
 
+## Fotos
+Ejecutá una sola vez `fotos.sql` en **SQL Editor**, después de `esquema.sql` y `ubicacion.sql`.
+Si alguna vez ejecutás `ubicacion.sql` después, la foto deja de ser obligatoria: avisá antes.
+
 ## Moderación
+- Ver fotos: **Table Editor > fotos**; copiá el valor de `datos` en la barra del navegador.
+- Quitar una foto: borrá su fila (la persona queda oculta).
 - Denuncias: **Table Editor > denuncias** (revisar a diario).
 - Eliminar una cuenta: **Authentication > Users**. Quien tenga la contraseña no podrá volver a usarla,
   pero puede registrarse con otro correo.
