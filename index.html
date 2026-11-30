@@ -25,7 +25,7 @@ input[type=file]{padding:6px!important}
 </head>
 <body>
 <main>
-<h1><img id="logo" src="logo.svg?v=6" alt="¿NosVemos?"></h1>
+<h1><img id="logo" src="logo.svg?v=8" alt="¿NosVemos?"></h1>
 <p id="aviso"></p>
 <p id="msg" role="status"></p>
 
@@ -62,6 +62,18 @@ input[type=file]{padding:6px!important}
 </fieldset>
 <button>Guardar perfil</button>
 </form>
+<div id="bloqueRev" hidden>
+<h3>Revisión de foto (opcional)</h3>
+<p id="estadoRev" role="status"></p>
+<div id="formRev" hidden>
+<label>Selfie haciendo el gesto <input type="file" id="selfie" accept="image/*" capture="user"></label>
+<img id="vistaSelfie" class="foto" alt="Selfie a enviar" hidden>
+<label><input type="checkbox" id="consRev"> Consiento expresamente que el responsable vea esta selfie, que muestra mi rostro, y la compare con mi foto de perfil (<a href="avisos.html" target="_blank">cómo se trata</a>).</label>
+<button type="button" id="enviarSelfie">Enviar selfie</button>
+</div>
+<button type="button" id="pedirRev" class="sec">Pedir revisión</button>
+<button type="button" id="retirarRev" class="sec">Retirar</button>
+</div>
 </section>
 <div id="social" hidden>
 <section><h2>Mi visibilidad</h2>
@@ -86,7 +98,7 @@ input[type=file]{padding:6px!important}
 </div>
 <p class="nota">Responsable: TestSoftw27 · <a href="mailto:testsoftw27@gmail.com">testsoftw27@gmail.com</a> · <a href="avisos.html" target="_blank">Avisos y privacidad</a></p>
 </main>
-<script src="api.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="api.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

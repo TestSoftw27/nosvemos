@@ -85,6 +85,12 @@ const api = (() => {
     },
     foto: id => rpc('ver_foto', {p_usuario: id}),
     guardarFoto: d => rpc('guardar_foto', {p_datos: d, p_consiente: true}),
+    // Si no se ejecutó supabase/verificacion.sql, la sección queda oculta.
+    miRevision: async () => { try { return (await rpc('mi_verificacion'))[0]; } catch { return null; } },
+    pedirGesto: () => rpc('pedir_gesto'),
+    enviarSelfie: d => rpc('enviar_selfie', {p_datos: d, p_consiente: true}),
+    retirarRevision: () => rpc('retirar_verificacion'),
+    revisada: id => rpc('foto_revisada', {p_usuario: id}),
     enviar: id => rpc('enviar_solicitud', {p_para: id}),
     responder: (id, v) => rpc('responder_solicitud', {p_id: id, p_aceptar: v}),
     bloquear: id => rpc('bloquear', {p_usuario: id}),

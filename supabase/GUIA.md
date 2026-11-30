@@ -16,6 +16,17 @@ Ejecutá una sola vez `chat.sql` en **SQL Editor** y recargá la app.
 Ejecutá una sola vez `fotos.sql` en **SQL Editor**, después de `esquema.sql` y `ubicacion.sql`.
 Si alguna vez ejecutás `ubicacion.sql` después, la foto deja de ser obligatoria: avisá antes.
 
+## Revisión de fotos con selfie
+Ejecutá una sola vez `verificacion.sql`, después de `fotos.sql`.
+
+Para revisar (en lo posible, a diario):
+1. **Table Editor > verificaciones**: filas con `estado` = `pendiente`. Mirá el `gesto` y copiá `selfie`.
+2. En **fotos**, buscá la fila con el mismo `id` y copiá `datos`.
+3. Abrí `revisar.html` de la app y pegá ambas. Comprobá que sea la misma persona y que haga el gesto.
+4. Cambiá `estado` a `aprobada` o `rechazada` y guardá. La selfie se borra sola.
+Antes de decidir, actualizá la tabla: si la persona cambió de foto, el pedido desaparece.
+No descargues, captures ni compartas las imágenes. Ante dudas, rechazá.
+
 ## Moderación
 - Ver fotos: **Table Editor > fotos**; copiá el valor de `datos` en la barra del navegador.
 - Quitar una foto: borrá su fila (la persona queda oculta).

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Comparar fotos</title>
+<style>body{max-width:640px;margin:auto;padding:16px;font:16px system-ui}textarea{box-sizing:border-box;width:100%;height:60px}img{width:48%;vertical-align:top}</style></head><body>
+<h1>Comparar fotos</h1>
+<p>Funciona solo en tu navegador: no envía ni guarda lo que pegás. Cerrá la pestaña al terminar.</p>
+<label>Foto de perfil (tabla <b>fotos</b>, columna <b>datos</b>)<textarea id="a"></textarea></label>
+<label>Selfie (tabla <b>verificaciones</b>, columna <b>selfie</b>)<textarea id="b"></textarea></label>
+<p><img id="ia" alt="Foto de perfil" hidden> <img id="ib" alt="Selfie" hidden></p>
+<script>
+for (const k of ['a','b']) document.getElementById(k).oninput = e => {
+  const v = e.target.value.trim().replace(/^"|"$/g, ''), i = document.getElementById('i' + k);
+  i.hidden = !v.startsWith('data:image/jpeg;base64,'); if (!i.hidden) i.src = v;
+};
+</script>
+</body></html>

@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const GENEROS = ['Hombre','Mujer','Hombre Trans','Mujer Trans','No Binario'];
 let perfil = null, cola = Promise.resolve(), ultimaGeo = 0, chat = null, foto = {activa: false, datos: null}, fotoNueva = null;
+let selfie = null;
 const fotos = new Map(); // fotos ajenas ya pedidas, con su hora
 
 for (const g of GENEROS) {
@@ -65,7 +66,7 @@ async function verChat() {
 }
 
 // Recorta al centro y reduce a 400 px. Al volver a dibujarla se descartan metadatos como el GPS.
-async function reducir(archivo) {
+async function reducir(archivo, entera) {
   const url = URL.createObjectURL(archivo), img = new Image();
   try { img.src = url; await img.decode(); }
   catch { throw new Error('No se pudo leer la imagen. Probá con una foto JPG o PNG.'); }
@@ -73,8 +74,14 @@ async function reducir(archivo) {
   const lado = Math.min(img.naturalWidth, img.naturalHeight);
   if (lado < 200) throw new Error('La foto es muy chica: necesita al menos 200 píxeles por lado.');
   const c = document.createElement('canvas'); c.width = c.height = Math.min(400, lado);
-  c.getContext('2d').drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, c.width, c.height);
-  for (const q of [0.8, 0.65, 0.5, 0.35]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= 120000) return d; }
+  let origen = [(img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado];
+  if (entera) {
+    const f = Math.min(1, 600 / Math.max(img.naturalWidth, img.naturalHeight));
+    c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+    origen = [0, 0, img.naturalWidth, img.naturalHeight];
+  }
+  c.getContext('2d').drawImage(img, ...origen, 0, 0, c.width, c.height);
+  for (const q of [0.8, 0.65, 0.5, 0.35]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= (entera ? 150000 : 120000)) return d; }
   throw new Error('No se pudo reducir la foto. Probá con otra.');
 }
 function mostrarMiFoto(d) { $('miFoto').hidden = !d; if (d) $('miFoto').src = d; }
@@ -85,9 +92,31 @@ function conFoto(elemento, id) {
   elemento.prepend(img);
   let c = fotos.get(id);
   if (!c || Date.now() - c.hora > 60000) { c = {hora: Date.now(), pedido: api.foto(id)}; fotos.set(id, c); }
+  api.revisada(id).then(si => {
+    if (!si) return;
+    const m = document.createElement('strong'); m.textContent = '✓ Foto revisada'; img.after(m);
+  }, () => {});
   c.pedido.then(d => { if (d) { img.src = d; img.hidden = false; } }, () => fotos.delete(id));
   return elemento;
 }
+
+// Estado de la revisión manual de la foto.
+async function verRevision() {
+  const v = perfil && foto.datos ? await api.miRevision() : null;
+  $('bloqueRev').hidden = !v;
+  if (!v) return;
+  $('estadoRev').textContent = {
+    'sin pedir': 'Podés pedir que comparemos tu foto con una selfie. No acredita identidad ni edad.',
+    pedida: `Sacate una selfie y ${v.gesto}.`,
+    pendiente: 'Selfie enviada: pendiente de revisión.',
+    aprobada: 'Tu perfil muestra "Foto revisada".',
+    rechazada: 'La revisión no fue aprobada. Podés intentar de nuevo una hora después.'
+  }[v.estado];
+  $('formRev').hidden = v.estado !== 'pedida';
+  $('pedirRev').hidden = !['sin pedir','rechazada'].includes(v.estado);
+  $('retirarRev').hidden = !['pendiente','aprobada'].includes(v.estado);
+}
+function limpiarSelfie() { selfie = null; $('selfie').value = ''; $('consRev').checked = false; $('vistaSelfie').hidden = true; $('vistaSelfie').removeAttribute('src'); }
 
 function boton(texto, accion, sec) {
   const b = document.createElement('button');
@@ -119,6 +148,7 @@ async function refrescar() {
   if (!foto.activa) foto = await api.miFoto();
   $('bloqueFoto').hidden = !foto.activa;
   mostrarMiFoto(fotoNueva || foto.datos);
+  await verRevision();
   if (!perfil) return;
   await api.revisarUbicacion();
   const geo = api.hayUbicacion();
@@ -189,7 +219,7 @@ $('fPerfil').onsubmit = e => {
     perfil = await api.guardar(d, !perfil);
     if (fotoNueva) {
       await api.guardarFoto(fotoNueva);
-      foto.datos = fotoNueva; fotoNueva = null; $('archivo').value = ''; $('consFoto').checked = false;
+      limpiarSelfie(); foto.datos = fotoNueva; fotoNueva = null; $('archivo').value = ''; $('consFoto').checked = false;
     }
     await refrescar(); decir('Perfil guardado.');
   });
@@ -199,6 +229,18 @@ $('archivo').onchange = () => hacer(async () => {
   const f = $('archivo').files[0]; if (!f) return;
   fotoNueva = await reducir(f); mostrarMiFoto(fotoNueva);
   decir('Marcá el consentimiento de la foto y tocá "Guardar perfil".');
+});
+$('pedirRev').onclick = () => hacer(async () => { limpiarSelfie(); await api.pedirGesto(); await verRevision(); });
+$('retirarRev').onclick = () => hacer(async () => { await api.retirarRevision(); await verRevision(); });
+$('selfie').onchange = () => hacer(async () => {
+  selfie = null; $('vistaSelfie').hidden = true;
+  const f = $('selfie').files[0]; if (!f) return;
+  selfie = await reducir(f, true); $('vistaSelfie').src = selfie; $('vistaSelfie').hidden = false;
+});
+$('enviarSelfie').onclick = () => hacer(async () => {
+  if (!selfie) throw new Error('Primero sacá o elegí la selfie.');
+  if (!$('consRev').checked) throw new Error('Marcá el consentimiento de la selfie.');
+  await api.enviarSelfie(selfie); limpiarSelfie(); await verRevision();
 });
 $('visible').onclick = () => hacer(async () => {
   const activar = !visible();
