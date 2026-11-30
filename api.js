@@ -60,6 +60,7 @@ const api = (() => {
       // Se activa sola cuando se ejecuta supabase/ubicacion.sql.
     },
     conSesion: () => !!sesion,
+    correo: () => sesion?.user?.email || '',
     hayUbicacion: () => conUbicacion,
     // Se vuelve a consultar mientras no esté activa, sin obligar a recargar la página.
     revisarUbicacion: async () => {

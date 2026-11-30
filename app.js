@@ -124,6 +124,58 @@ const seguridad = (id, nombre) => [
   }, true)
 ];
 
+// "Así me ven": reproduce con los datos guardados lo que reciben otras personas.
+const rangoEdad = e => e < 25 ? '18 a 24' : e < 35 ? '25 a 34' : e < 45 ? '35 a 44' : '45 o más'; // igual que en el servidor
+const nodo = (tipo, texto, clase) => {
+  const e = document.createElement(tipo); if (texto != null) e.textContent = texto; if (clase) e.className = clase; return e;
+};
+async function verAsiMeVen() {
+  $('asiMeVen').hidden = !perfil;
+  if (!perfil) $('vistaPropia').hidden = true;
+  $('asiMeVen').setAttribute('aria-expanded', !$('vistaPropia').hidden);
+  $('asiMeVen').textContent = $('vistaPropia').hidden ? '👁 Así me ven' : 'Ocultar "Así me ven"';
+  if ($('vistaPropia').hidden) return;
+  const revisada = foto.datos ? await api.revisada(perfil.id).catch(() => false) : false;
+  const geo = api.hayUbicacion();
+  const tarjeta = (clase, ...lineas) => {
+    const t = nodo('div', null, 'tarjeta');
+    if (foto.datos) { const i = nodo('img', null, clase); i.alt = 'Tu foto'; i.src = foto.datos; t.append(i); }
+    else if (foto.activa) t.append(nodo('p', 'Todavía no subiste una foto.'));
+    t.append(...lineas); return t;
+  };
+  const marca = () => revisada ? [nodo('p', '✓ Foto revisada')] : [];
+  const hasta = visible() ? new Date(perfil.visible_hasta).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'}) : null;
+  const privados = nodo('dl');
+  for (const [t, d] of [
+    ['Correo', api.correo()],
+    ['Edad exacta', `${perfil.edad} años (otros ven solo el rango)`],
+    ['Interés en', perfil.interes.join(', ')],
+    ['Edades que querés ver y que te vean', `de ${perfil.edad_min} a ${perfil.edad_max} años`],
+    ...(geo ? [['Distancia máxima elegida en esta pantalla', $('radio').selectedOptions[0].text]] : []),
+    ['Visibilidad', hasta ? `Visible hasta las ${hasta}` : 'Oculto/a'],
+    ...($('bloqueRev').hidden ? [] : [['Revisión de foto', $('estadoRev').textContent]])
+  ]) if (d) privados.append(nodo('dt', t), nodo('dd', d));
+  const solo = nodo('div', null, 'privado');
+  solo.append(nodo('h3', '🔒 Solo vos ves'),
+    nodo('p', 'La app no le muestra estos datos a otras personas. El responsable puede acceder a ellos para administrarla.', 'nota'), privados);
+  $('vistaPropia').replaceChildren(
+    nodo('p', (hasta ? 'Ahora estás visible. ' : 'Ahora estás oculto/a: nadie nuevo te ve en "Personas visibles". Así te verían al activar la visibilidad. ') +
+      'Se muestra lo último que guardaste.', 'nota'),
+    nodo('h3', 'En "Personas visibles"'),
+    tarjeta('grande', ...marca(), nodo('p', `${perfil.nombre} · ${perfil.genero} · ${rangoEdad(perfil.edad)} años · ${perfil.situacion}` +
+      (geo ? ' · distancia aproximada (por rango)' : ''))),
+    nodo('h3', 'En una solicitud'),
+    tarjeta('grande', ...marca(), nodo('p', `${perfil.nombre} · ${perfil.genero}`)),
+    nodo('h3', 'En el chat'),
+    tarjeta('redonda', nodo('strong', perfil.nombre)),
+    nodo('h3', 'Quién puede verte'),
+    nodo('p', `Mientras estás visible: personas visibles cuyo género esté en tu "Interés en", que hayan marcado "${perfil.genero}" en el suyo, ` +
+      `con edades compatibles en ambos sentidos${geo ? ', dentro de la distancia máxima de ambos' : ''} y sin bloqueos. ` +
+      'Quienes ya tienen una solicitud con vos siguen viendo tu nombre, género y foto aunque te ocultes.'),
+    nodo('p', 'Aunque no se muestren, quien te ve puede deducir que su género está entre tus intereses y su edad dentro de tu rango.', 'nota'),
+    solo);
+}
+
 async function refrescar() {
   $('social').hidden = !perfil;
   $('consentimientos').hidden = !!perfil;
@@ -132,12 +184,13 @@ async function refrescar() {
   $('bloqueFoto').hidden = !foto.activa;
   mostrarMiFoto(fotoNueva || foto.datos);
   await verRevision();
-  if (!perfil) return;
+  if (!perfil) return verAsiMeVen();
   await api.revisarUbicacion();
   const geo = api.hayUbicacion();
   $('geo').hidden = !geo;
   $('notaGeo').textContent = geo ? 'La distancia es aproximada. Mantené la app abierta: tras 10 minutos sin actualizar dejás de aparecer.' : 'Distancia no disponible: la búsqueda por cercanía todavía no está activada.';
   $('visible').textContent = visible() ? 'Ocultarme' : 'Estar visible 60 minutos';
+  await verAsiMeVen();
   $('estado').textContent = visible()
     ? 'Visible hasta las ' + new Date(perfil.visible_hasta).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'})
     : 'Estás oculto/a. Activá la visibilidad para ver a otras personas.';
@@ -204,6 +257,9 @@ $('fPerfil').onsubmit = e => {
     await refrescar(); decir('Perfil guardado.');
   });
 };
+$('asiMeVen').onclick = () => hacer(async () => {
+  $('vistaPropia').hidden = !$('vistaPropia').hidden; await verAsiMeVen();
+});
 $('archivo').onchange = () => hacer(async () => {
   fotoNueva = null; mostrarMiFoto(foto.datos);
   const f = $('archivo').files[0]; if (!f) return;

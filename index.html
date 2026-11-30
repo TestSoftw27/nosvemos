@@ -41,6 +41,11 @@ body.chatAbierto{overflow:hidden}body.conColapsados main{padding-bottom:130px}
 .burbuja.mia{align-self:flex-end;background:#5b2a86;color:#fff;border-bottom-right-radius:4px}
 .burbuja.suya{align-self:flex-start;background:#fff;border-bottom-left-radius:4px}
 .burbuja time{display:block;font-size:11px;opacity:.75;text-align:right}
+.tarjeta{border:2px solid #d8c8ee;border-radius:16px;padding:12px;overflow-wrap:anywhere}
+.tarjeta .grande{display:block;width:100%;max-width:240px;aspect-ratio:1;object-fit:cover;border-radius:16px}
+.tarjeta .redonda{width:44px;height:44px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:8px}
+.tarjeta p{margin:8px 0 0}.privado{background:#F1E5FF;border-radius:16px;padding:12px;overflow-wrap:anywhere}
+.privado h3{margin:0}.privado dt{font-weight:700;margin-top:8px}.privado dd{margin:0}
 .frase{flex:none;align-self:flex-start;text-align:left;padding:8px 16px}
 #chatError{margin:0;padding:6px 12px;background:#fff3cd}#chatError:empty{display:none}
 #fChat{display:flex;gap:8px;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:#fff}
@@ -91,6 +96,8 @@ body.chatAbierto{overflow:hidden}body.conColapsados main{padding-bottom:130px}
 </fieldset>
 <button>Guardar perfil</button>
 </form>
+<button type="button" id="asiMeVen" class="sec" aria-expanded="false" aria-controls="vistaPropia" hidden>👁 Así me ven</button>
+<div id="vistaPropia" hidden></div>
 <div id="bloqueRev" hidden>
 <h3>Revisión de foto (opcional)</h3>
 <p id="estadoRev" role="status"></p>
@@ -137,9 +144,9 @@ body.chatAbierto{overflow:hidden}body.conColapsados main{padding-bottom:130px}
 <form id="fChat"><input id="texto" maxlength="500" required autocomplete="off" placeholder="Escribí un mensaje" aria-label="Mensaje"><button id="enviar">Enviar</button></form>
 </div>
 <div id="colapsados" aria-label="Chats colapsados" hidden></div>
-<script src="api.js?v=9"></script>
+<script src="api.js?v=10"></script>
 <script src="tiempo.js?v=9"></script>
 <script src="chat.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
